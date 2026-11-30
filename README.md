@@ -3,10 +3,7 @@
 A buildless ccmjs component for displaying one PDF page at a time, powered by
 locally bundled **PDF.js 6.3.289**. Includes previous/next navigation, direct page
 entry, a toggleable thumbnail overview, zoom, optional links, text selection and download.
-
-The working source prepares **v1.1.0**, adding the thumbnail overview. The CDN
-example below continues to use the published **v1.0.0**, which does not include
-this feature; update its URL and SRI hash together after publishing v1.1.0.
+For the upgrade from 1.x to 2.0.0, see the [migration notes](CHANGELOG.md#200).
 
 With focus inside the viewer, use **Left/Right arrow keys** to move to the previous
 or next page. Click the PDF area or focus it with Tab first. Input fields and
@@ -24,39 +21,43 @@ on the first visit in a tab.
 Opening the HTML directly with `file://` is not supported by browser module/worker loading.
 
 ```html
-<script src="./libs/framework/ccm-28.0.0.min.js"></script>
+<script src="./libs/framework/ccm-29.1.0.min.js"></script>
 <script type="module">
   const viewer = await ccm.start("./ccm.pdf_viewer.mjs", {
     pdf: "./resources/demo.pdf",
-    links: true,
-    download: true,
-    textSelection: true,
     page: 1,
     zoom: "page-width",
+    links: true,
+    textSelection: true,
+    download: true,
   }, document.body);
 </script>
 ```
 
-The component uses the bundled ccmjs 28 framework and Shadow DOM encapsulation.
+The component uses the bundled ccmjs 29.1.0 framework and Shadow DOM encapsulation.
 Framework, library, worker and stylesheet paths use the `././` prefix. In this
 repository they remain relative to the embedding page, so the included demo works
-as a self-contained ZIP distribution when served over HTTP(S). The ccmjs versioning
-process replaces these prefixes with absolute GitHub Pages URLs for published versions.
+as a self-contained ZIP distribution when served over HTTP(S). The release build
+replaces these prefixes in the component and its JavaScript resources with jsDelivr
+URLs pinned to the component's release tag.
 The configured PDF URL is relative to the embedding page unless absolute.
 Cross-origin servers must allow CORS.
 Dependencies are declared via `ccm.load`; no npm install or build is needed to use the viewer.
 
-## 📦 Usage with CDN (versioned)
+## 📦 Usage with CDN (v2.0.0)
+
+This example loads PDF Viewer 2.0.0 and its bundled ccmjs 29.1.0 framework
+from jsDelivr once the `v2.0.0` tag is published.
 
 ```html
 <script
-    src="https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v1.0.0/libs/framework/ccm-28.0.0.min.js"
-    integrity="sha384-HDMeDDgKlR2OFJ3ECMwmA6wknqpfpeCiSZYlUhQaFg9FKrvHJp8MMSwrxibvWJ2G"
+    src="https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/framework/ccm-29.1.0.min.js"
+    integrity="sha384-+Ra3mH+gwP++yhMqYTOSnzIpDlhdMQINbkbEI8POBy4y7CYFng/c+KxtSJXiLsJA"
     crossorigin="anonymous"
 ></script>
 <script type="module">
   const viewer = await ccm.start(
-      "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v1.1.0/ccm.pdf_viewer-1.1.0.min.mjs#sha384-h/Tddha/iX7T/AuKwYFOJwxb1fASNwPtN1JiTSVJBt762c2Wyt/uLK3jHVgpaQ8A",
+      "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/ccm.pdf_viewer-2.0.0.min.mjs#sha384-GGBZszyG0GgtJ/vAbsh/qiBkY5kMz8akHlBDUapYfikfxFiwe8q+O6cZs6EeSB2f",
       {},
       document.body
   );
@@ -64,7 +65,7 @@ Dependencies are declared via `ccm.load`; no npm install or build is needed to u
 ```
 
 Place this example inside the document body. It uses the default configuration,
-including the bundled demo PDF and German labels. Set `pdf` in the configuration
+including the bundled demo PDF and English labels. Set `pdf` in the configuration
 to display your own document. No local copy of the component or its libraries is needed.
 
 The framework script uses the browser's `integrity` attribute; ccmjs verifies the
@@ -81,19 +82,19 @@ Configuration is also documented directly in `ccm.pdf_viewer.mjs`.
 | `pdf` | `"././resources/demo.pdf"` | PDF URL; HTTP(S) and Blob URLs are accepted. Set to `""` to display an empty-viewer hint. |
 | `password` | `""` | Optional initial PDF password. Missing or incorrect passwords trigger an in-viewer prompt. |
 | `rememberPassword` | `true` | Reuse successful form entries from sessionStorage for the same PDF URL. Set to `false` to disable reading and writing cached passwords. |
-| `links` | `true` | Enable existing external and internal PDF links. External links open a new tab. |
-| `onLink` | `null` | Optional async `({ app, page })` callback for internal PDF links. Receives the resolved one-based page and replaces default navigation. Called after releasing the viewer lock, so the host can await `app.goToPage(page)`. External links remain unchanged. |
-| `download` | `true` | Show the download button and enable `downloadPdf()`. |
-| `textSelection` | `true` | Allow selection/copying through PDF.js's text layer. |
+| `page` | `1` | Initial page, clamped to the document's range. |
+| `zoom` | `"page-width"` | Fit available width, or a number between `0.25` and `4`. `1` means 100%. |
 | `navigation` | `true` | Show page controls and enable arrow-key navigation. Set to `false` when an embedding component controls the sequence. `goToPage()` remains available. |
 | `thumbnails` | `true` | Offer a thumbnail overview and toolbar toggle. Requires `navigation: true`. Clicking a preview navigates to that page. |
 | `thumbnailsOpen` | `false` | Open the overview initially on each `start()`. Both demo configurations use `true`. |
-| `page` | `1` | Initial page, clamped to the document's range. |
-| `zoom` | `"page-width"` | Fit available width, or a number between `0.25` and `4`. `1` means 100%. |
+| `links` | `true` | Enable existing external and internal PDF links. External links open a new tab. |
+| `textSelection` | `true` | Allow selection/copying through PDF.js's text layer. |
+| `download` | `true` | Show the download button and enable `downloadPdf()`. |
 | `filename` | `"document.pdf"` | Suggested filename for downloading the original PDF. |
-| `labels` | German labels | UI strings; individual keys can be overridden. |
+| `pdfjs`, `worker`, `cMaps`, `fonts`, `wasm`, `css` | Bundled resources | Override dependency locations if needed; keep API and worker versions identical. |
+| `onLink` | `null` | Optional async `({ app, page })` callback for internal PDF links. Receives the resolved one-based page and replaces default navigation. Called after releasing the viewer lock, so the host can await `app.goToPage(page)`. External links remain unchanged. |
 | `extensions` | `[]` | Sequential extension functions, following the quiz convention. |
-| `pdfjs`, `css`, `worker`, `cMaps`, `fonts`, `wasm` | Bundled resources | Override dependency locations if needed; keep API and worker versions identical. |
+| `labels` | `["ccm.load", "././resources/content.mjs#labels.en"]` | English UI strings. Select `#labels.de` for German or supply an object to override individual English labels. |
 
 Fit-to-width follows container resizing, bounded by the same 25–400% zoom range.
 Large pages scroll inside the component. Only one full-size page canvas is displayed;
@@ -101,8 +102,7 @@ raster resolution is capped at 16 megapixels and twice the CSS resolution.
 
 ## Slide overview
 
-Choose **Slide overview** in the English demo (or **Folienübersicht** with default
-labels) to show or hide the previews. The current page is highlighted; clicking a
+Choose **Slide overview** (or **Folienübersicht** in German) to show or hide the previews. The current page is highlighted; clicking a
 preview uses `goToPage()` and emits the usual `page` extension event. Page numbers,
 arrow keys, internal links and API navigation keep the highlight synchronized.
 Preview buttons also support keyboard focus and Enter/Space activation.
@@ -238,10 +238,11 @@ The private PDF.js document proxy is not exposed to extensions.
 | --- | --- |
 | `ccm.pdf_viewer.mjs` | Configuration, instance API, lifecycle, DOM construction and PDF.js integration. |
 | `index.html` | English demo shell; selects a named configuration from the query string. |
-| `resources/configs.mjs` | Standard and protected demo configurations, including English labels. |
+| `resources/configs.mjs` | Standard and password-protected demo configurations. |
+| `resources/content.mjs` | English and German interface labels, exported as `labels.en` and `labels.de`. |
 | `resources/styles.css` | Component layout and link overlay; complements PDF.js's text-layer CSS. |
 | `resources/demo.pdf`, `resources/protected.pdf` | Three-page English examples with external and internal links. |
-| `libs/framework/` | Bundled ccmjs 28.0.0 and its MIT license. |
+| `libs/framework/` | Bundled ccmjs 29.1.0 and its MIT license. |
 | `libs/pdfjs/` | Unmodified PDF.js distribution files, auxiliary assets and upstream notices. |
 | `LICENSE` | MIT license for this component. |
 

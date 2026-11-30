@@ -4,60 +4,56 @@
  * @author André Kless <andre.kless@web.de>
  * @copyright 2026 André Kless
  * @license MIT
- * @version 1.1.0
+ * @version 2.0.0
  */
 export const component = {
   name: "pdf_viewer",
-  ccm: "././libs/framework/ccm-28.0.0.min.js",
+  ccm: "././libs/framework/ccm-29.1.0.min.js",
   config: {
-    /** PDF.js display API; keep it on the same version as the worker and auxiliary resources. */
-    pdfjs: ["ccm.load", "././libs/pdfjs/pdf.min.mjs"],
-    css: ["ccm.load", "././libs/pdfjs/pdf_viewer.css", "././resources/styles.css"],
-    worker: "././libs/pdfjs/pdf.worker.min.mjs",
-    /** Character maps, fallback fonts and image codecs, loaded by PDF.js as needed. */
-    cMaps: "././libs/pdfjs/cmaps/",
-    fonts: "././libs/pdfjs/standard_fonts/",
-    wasm: "././libs/pdfjs/wasm/",
     /** PDF URL, relative to the embedding page or absolute (requires CORS across origins). */
     pdf: "././resources/demo.pdf",
     /** Optional initial PDF password; otherwise ask in the viewer when needed. */
     password: "",
     /** Remember successful form entries per PDF URL in sessionStorage (same tab/origin). */
     rememberPassword: true,
-    /** Enable existing internal and external PDF links. */
-    links: true,
-    /** Optional async ({ app, page }) handler for internal PDF links; owns navigation when set. */
-    onLink: null,
-    /** Offer downloading; this is not copy protection. */
-    download: true,
-    /** Select and copy existing PDF text (no OCR). */
-    textSelection: true,
+
     /** Initial page, counted from 1; clamped to the document's page range. */
     page: 1,
+    /** "page-width" or a number from 0.25 to 4 (1 = 100%). */
+    zoom: "page-width",
     /** Show page controls and enable arrow-key navigation (embedding apps can own navigation). */
     navigation: true,
     /** Offer a toggleable thumbnail overview; requires navigation to be enabled. */
     thumbnails: true,
     /** Initially expand the overview on each start; otherwise retain the full page width. */
     thumbnailsOpen: false,
-    /** "page-width" or a number from 0.25 to 4 (1 = 100%). */
-    zoom: "page-width",
+
+    /** Enable existing internal and external PDF links. */
+    links: true,
+    /** Select and copy existing PDF text (no OCR). */
+    textSelection: true,
+
+    /** Offer downloading; this is not copy protection. */
+    download: true,
     /** Suggested download filename. */
     filename: "document.pdf",
-    labels: {
-      viewer: "PDF-Viewer", previous: "Zurück", next: "Weiter", page: "Seite", of: "von",
-      zoomOut: "Verkleinern", zoomIn: "Vergrößern", fit: "Breite anpassen", download: "Herunterladen",
-      loading: "PDF wird geladen …", rendering: "Seite wird geladen …", missing: "Keine PDF-URL angegeben.",
-      error: "Das PDF konnte nicht geladen oder angezeigt werden.",
-      password: "Bitte das Passwort für dieses PDF eingeben.",
-      passwordIncorrect: "Das Passwort ist falsch. Bitte erneut versuchen.",
-      passwordLabel: "Passwort", unlock: "PDF öffnen", cancel: "Abbrechen",
-      passwordCancelled: "Das Öffnen des PDFs wurde abgebrochen.",
-      invalidPage: "Bitte eine gültige Seitenzahl eingeben.", link: "Link im PDF",
-      thumbnails: "Folienübersicht", thumbnailError: "Vorschau nicht verfügbar",
-    },
+
+    /** PDF.js display API; keep it on the same version as the worker and auxiliary resources. */
+    pdfjs: ["ccm.load", "././libs/pdfjs/pdf.min.mjs"],
+    worker: "././libs/pdfjs/pdf.worker.min.mjs",
+    /** Character maps, fallback fonts and image codecs, loaded by PDF.js as needed. */
+    cMaps: "././libs/pdfjs/cmaps/",
+    fonts: "././libs/pdfjs/standard_fonts/",
+    wasm: "././libs/pdfjs/wasm/",
+    css: ["ccm.load", "././libs/pdfjs/pdf_viewer.css", "././resources/styles.css"],
+
+    /** Optional async ({ app, page }) handler for internal PDF links; owns navigation when set. */
+    onLink: null,
     /** Functions or `["ccm.load", "./extensions.mjs#name"]`, called sequentially with `{ app, type }`. */
     extensions: [],
+
+    /** Interface text. Select #labels.de for German or supply individual overrides. */
+    labels: ["ccm.load", "././resources/content.mjs#labels.en"],
   },
   Instance: function () {
     /** Loaded PDF.js document proxy, distinct from the browser DOM document. */
@@ -108,7 +104,12 @@ export const component = {
     this.error = null;
 
     /** Forward the ccmjs initialization lifecycle to extensions. */
-    this.init = async () => this.emit("init");
+    this.init = async () => {
+      // Fill missing entries when an embedding page supplies a partial label map.
+      const english = await this.ccm.load(component.config.labels[1]);
+      this.labels = { ...english, ...this.labels };
+      await this.emit("init");
+    };
 
     /** Forward the ccmjs ready lifecycle to extensions. */
     this.ready = async () => this.emit("ready");
@@ -291,6 +292,10 @@ export const component = {
         await active?.catch(() => {});
         await release();
         this.state = null;
+        this.element.removeEventListener("keydown", onKeydown);
+        this.element.removeAttribute("role");
+        this.element.removeAttribute("aria-label");
+        this.element.removeAttribute("aria-busy");
         this.element.replaceChildren();
         ui = null;
         await this.emit("destroy");
@@ -355,7 +360,7 @@ export const component = {
       ui.status.textContent = reason === this.pdfjs.PasswordResponses.INCORRECT_PASSWORD
         ? this.labels.passwordIncorrect : this.labels.password;
       // The document is still loading, but the password controls must remain accessible.
-      ui.root.setAttribute("aria-busy", "false");
+      this.element.setAttribute("aria-busy", "false");
       const label = node("label", "", this.labels.passwordLabel + " ");
       const input = node("input");
       input.type = "password";
@@ -375,24 +380,42 @@ export const component = {
         input.value = "";
         clearPasswordForm();
         ui.status.textContent = this.labels.loading;
-        ui.root.setAttribute("aria-busy", "true");
+        this.element.setAttribute("aria-busy", "true");
         updatePassword(password);
       });
       ui.content.before(form);
       input.focus();
     };
 
+    /** Handle page shortcuts from focused controls and content inside this instance. */
+    const onKeydown = (event) => {
+      if (!this.navigation) return;
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key) || event.defaultPrevented ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']")) return;
+      if (!this.state) return;
+      event.preventDefault();
+      if (this.gui.busy || event.repeat) return;
+      const page = this.state.page + (event.key === "ArrowRight" ? 1 : -1);
+      if (page < 1 || page > this.state.pages) return;
+      // Keep keyboard focus on a persistent element when the page/link is replaced.
+      ui.viewport.focus({ preventScroll: true });
+      handle(this.goToPage(page));
+    };
+
     /** Rebuild persistent controls on start; render() subsequently replaces only viewport content. */
     const buildUI = () => {
-      const root = node("section", "pdf-viewer");
+      const root = this.element;
+      root.setAttribute("role", "region");
       root.setAttribute("aria-label", this.labels.viewer);
+      root.addEventListener("keydown", onKeydown);
       const toolbar = node("div", "toolbar");
-      /** Append a toolbar button whose action uses the shared error-reporting path. */
+      /** Create a toolbar button whose action uses the shared error-reporting path. */
       const button = (label, action) => {
         const element = node("button", "", label);
         element.type = "button";
         element.addEventListener("click", () => handle(action()));
-        toolbar.append(element);
         return element;
       };
       const overview = button(this.labels.thumbnails, async () => {
@@ -417,17 +440,23 @@ export const component = {
         if (!input.checkValidity()) { ui.status.textContent = this.labels.invalidPage; return; }
         handle(this.goToPage(input.value));
       });
-      toolbar.append(form);
       const next = button(this.labels.next, () => this.goToPage(this.state.page + 1));
-      previous.hidden = form.hidden = next.hidden = !this.navigation;
+      const paging = node("div", "page-controls");
+      paging.append(previous, form, next);
+      paging.hidden = !this.navigation;
       const out = button("−", () => this.setZoom(Math.max(0.25, this.state.scale / 1.25)));
       out.setAttribute("aria-label", this.labels.zoomOut);
       const zoom = node("output", "zoom-value");
-      toolbar.append(zoom);
       const plus = button("+", () => this.setZoom(Math.min(4, this.state.scale * 1.25)));
       plus.setAttribute("aria-label", this.labels.zoomIn);
-      button(this.labels.fit, () => this.setZoom("page-width"));
-      if (this.download) button(this.labels.download, () => this.downloadPdf());
+      const zoomControls = node("div", "zoom-controls");
+      zoomControls.append(out, zoom, plus);
+      toolbar.append(overview, paging, zoomControls, button(this.labels.fit, () => this.setZoom("page-width")));
+      if (this.download) {
+        const download = button(this.labels.download, () => this.downloadPdf());
+        download.className = "download";
+        toolbar.append(download);
+      }
       const status = node("p", "status");
       status.setAttribute("role", "status");
       status.setAttribute("aria-live", "polite");
@@ -435,32 +464,16 @@ export const component = {
       viewport.tabIndex = 0;
       viewport.setAttribute("aria-label", this.labels.viewer);
       if (this.navigation) viewport.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
-      root.addEventListener("keydown", (event) => {
-        if (!this.navigation) return;
-        if (!["ArrowLeft", "ArrowRight"].includes(event.key) || event.defaultPrevented ||
-          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        const target = event.target;
-        if (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']")) return;
-        if (!this.state) return;
-        event.preventDefault();
-        if (this.gui.busy || event.repeat) return;
-        const page = this.state.page + (event.key === "ArrowRight" ? 1 : -1);
-        if (page < 1 || page > this.state.pages) return;
-        // Keep keyboard focus on a persistent element when the page/link is replaced.
-        viewport.focus({ preventScroll: true });
-        handle(this.goToPage(page));
-      });
       const content = node("div", "viewer-content");
       const thumbnails = node("nav", "thumbnails");
-      // A unique relationship also works for several instances without Shadow DOM.
-      thumbnails.id = `pdf-thumbnails-${++overviewId}`;
+      // The ccmjs instance index keeps aria-controls unique even without Shadow DOM.
+      thumbnails.id = `${this.index}-thumbnails`;
       thumbnails.setAttribute("aria-label", this.labels.thumbnails);
       thumbnails.hidden = true;
       overview.setAttribute("aria-controls", thumbnails.id);
       content.append(thumbnails, viewport);
-      root.append(toolbar, status, content);
-      this.element.replaceChildren(root);
-      ui = { root, toolbar, previous, next, input, count, zoom, out, plus, viewport, status,
+      root.replaceChildren(toolbar, status, content);
+      ui = { toolbar, previous, next, input, count, zoom, out, plus, viewport, status,
         content, thumbnails, overview };
       updateControls();
     };
@@ -472,7 +485,7 @@ export const component = {
       for (const control of ui.toolbar.querySelectorAll("button, input")) control.disabled = disabled;
       // Keep focus on a thumbnail during navigation; run() ignores activation while busy.
       for (const entry of previews?.entries || []) entry.button.setAttribute("aria-disabled", String(disabled));
-      ui.root.setAttribute("aria-busy", String(this.gui.busy));
+      this.element.setAttribute("aria-busy", String(this.gui.busy));
       if (!this.state) return;
       ui.previous.disabled = disabled || this.state.page === 1;
       ui.next.disabled = disabled || this.state.page === this.state.pages;
@@ -733,6 +746,3 @@ export const component = {
     };
   },
 };
-
-/** Unique overview IDs for instances sharing a DOM, including HTTP-only local installations. */
-let overviewId = 0;

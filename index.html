@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ccmjs PDF Viewer</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="./resources/favicon.svg">
+  <title>PDF Viewer · ccmjs</title>
   <style>
-    body { margin: 0; background: #eaf0f6; color: #172b43; font: 16px/1.6 system-ui, sans-serif; }
+    body { margin: 0; background: #f3f8fa; color: #163544; font: 16px/1.6 system-ui, sans-serif; }
     main { max-width: 1000px; margin: auto; padding: 20px; }
     h1 { margin-bottom: 0; } p { margin-top: 8px; }
-    nav { margin-bottom: 16px; } a { color: #2463ce; }
+    nav { margin-bottom: 16px; } a { color: #006b9b; }
   </style>
-  <script src="./libs/framework/ccm-28.0.0.min.js"></script>
+  <script src="./libs/framework/ccm-29.1.0.min.js"></script>
 </head>
 <body>
   <main>
@@ -29,7 +30,7 @@
       const protectedDemo = new URLSearchParams(location.search).get("demo") === "protected";
       document.querySelector("#password-hint").hidden = !protectedDemo;
       // start() stays pending while the protected demo waits for a password.
-      ccm.start("./ccm.pdf_viewer.mjs",
+      await ccm.start("./ccm.pdf_viewer.mjs",
         ["ccm.load", `./resources/configs.mjs#${protectedDemo ? "protectedDemo" : "demo"}`],
         document.querySelector("#viewer"));
     } catch (error) {
