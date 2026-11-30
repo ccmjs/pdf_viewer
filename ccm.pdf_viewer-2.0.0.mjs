@@ -8,10 +8,10 @@
  */
 export const component = {
   name: "pdf_viewer",
-  ccm: "././libs/framework/ccm-29.1.0.min.js",
+  ccm: "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/framework/ccm-29.1.0.min.js",
   config: {
     /** PDF URL, relative to the embedding page or absolute (requires CORS across origins). */
-    pdf: "././resources/demo.pdf",
+    pdf: "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/resources/demo.pdf",
     /** Optional initial PDF password; otherwise ask in the viewer when needed. */
     password: "",
     /** Remember successful form entries per PDF URL in sessionStorage (same tab/origin). */
@@ -39,13 +39,13 @@ export const component = {
     filename: "document.pdf",
 
     /** PDF.js display API; keep it on the same version as the worker and auxiliary resources. */
-    pdfjs: ["ccm.load", "././libs/pdfjs/pdf.min.mjs"],
-    worker: "././libs/pdfjs/pdf.worker.min.mjs",
+    pdfjs: ["ccm.load", "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/pdfjs/pdf.min.mjs"],
+    worker: "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/pdfjs/pdf.worker.min.mjs",
     /** Character maps, fallback fonts and image codecs, loaded by PDF.js as needed. */
-    cMaps: "././libs/pdfjs/cmaps/",
-    fonts: "././libs/pdfjs/standard_fonts/",
-    wasm: "././libs/pdfjs/wasm/",
-    css: ["ccm.load", "././libs/pdfjs/pdf_viewer.css", "././resources/styles.css"],
+    cMaps: "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/pdfjs/cmaps/",
+    fonts: "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/pdfjs/standard_fonts/",
+    wasm: "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/pdfjs/wasm/",
+    css: ["ccm.load", "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/libs/pdfjs/pdf_viewer.css", "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/resources/styles.css"],
 
     /** Optional async ({ app, page }) handler for internal PDF links; owns navigation when set. */
     onLink: null,
@@ -53,7 +53,7 @@ export const component = {
     extensions: [],
 
     /** Interface text. Select #labels.de for German or supply individual overrides. */
-    labels: ["ccm.load", "././resources/content.mjs#labels.en"],
+    labels: ["ccm.load", "https://cdn.jsdelivr.net/gh/ccmjs/pdf_viewer@v2.0.0/resources/content.mjs#labels.en"],
   },
   Instance: function () {
     /** Loaded PDF.js document proxy, distinct from the browser DOM document. */
